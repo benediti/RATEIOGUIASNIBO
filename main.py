@@ -62,8 +62,17 @@ if "etapa_atual" not in st.session_state:
 # FUNÇÕES AUXILIARES
 # ========================================
 
+def _versao_arquivo(nome_arquivo):
+    """Data de modificação da planilha. Entra na chave do cache, para que
+    uma planilha nova no GitHub seja recarregada sem reiniciar o app."""
+    for pasta in (os.getcwd(), os.path.dirname(os.path.abspath(__file__))):
+        caminho = os.path.join(pasta, nome_arquivo)
+        if os.path.exists(caminho):
+            return os.path.getmtime(caminho)
+    return None
+
 @st.cache_data
-def carregar_fornecedores_nibo():
+def carregar_fornecedores_nibo(versao_arquivo=None):
     """Carrega lista de fornecedores Nibo"""
     try:
         # Procurar fornecedores_nibo.xlsx em diferentes caminhos
@@ -96,7 +105,7 @@ def carregar_fornecedores_nibo():
         })
 
 @st.cache_data
-def carregar_centros_custo_nibo():
+def carregar_centros_custo_nibo(versao_arquivo=None):
     """Carrega lista completa de centros de custo com IDs de cliente"""
     try:
         caminhos_possiveis = [
@@ -120,7 +129,7 @@ def carregar_centros_custo_nibo():
         return pd.DataFrame(columns=['ID EMPRESA', 'Nome Centro de Custo', 'ID Cliente'])
 
 @st.cache_data
-def carregar_categorias_mapeadas():
+def carregar_categorias_mapeadas(versao_arquivo=None):
     """Carrega lista de categorias com IDs"""
     try:
         caminhos_possiveis = [
@@ -389,7 +398,7 @@ def processar_resposta_fornecedor(arquivo, fornecedor_id: str, categoria: str,
         consolidado['value'] = consolidado['value'].apply(lambda x: round(x, 2))
         
         # Carregar mapeamentos
-        centros_nibo_df = carregar_centros_custo_nibo()
+        centros_nibo_df = carregar_centros_custo_nibo(_versao_arquivo("centros_de_custo.xlsx"))
         
         # Validar centros de custo
         centros_invalidos = []
@@ -525,7 +534,7 @@ with tab1:
     
     st.markdown("---")
     
-    df_fornecedores = carregar_fornecedores_nibo()
+    df_fornecedores = carregar_fornecedores_nibo(_versao_arquivo("fornecedores_nibo.xlsx"))
     
     if not df_fornecedores.empty:
         # Criar lista de opções
@@ -577,7 +586,7 @@ with tab2:
     st.markdown("---")
     
     if st.session_state.fornecedor_selecionado is not None:
-        df_categorias = carregar_categorias_mapeadas()
+        df_categorias = carregar_categorias_mapeadas(_versao_arquivo("categorias_nibo.xlsx"))
         
         if not df_categorias.empty:
             col_nome = 'Nome'
